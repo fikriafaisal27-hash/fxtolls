@@ -1,0 +1,25 @@
+name: Buat APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buka zip
+        run: |
+          ls
+          for f in *.zip; do
+            if unzip -l "$f" | grep -q Play.kt; then unzip -qo "$f" -d src; break; fi
+          done
+          test -d src || { echo "ZIP SALAH"; exit 1; }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle -p src assembleDebug
+      - run: cp src/app/build/outputs/apk/debug/app-debug.apk FX-TOLLS.apk
+      - run: gh release create build-${{ github.run_number }} FX-TOLLS.apk --title "FX TOLLS"
+        env:
+          GH_TOKEN: ${{ github.token }}
